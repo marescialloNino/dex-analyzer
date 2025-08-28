@@ -108,11 +108,31 @@ class GeckoTerminalClient(BaseDEXClient):
 
                 pool_address = attributes.get('address', '')
                 name = attributes.get('name', '')
-                tokens = [s.strip() for s in name.split('/') if s.strip()] if name else []
-                if len(tokens) >= 2:
-                    token0_symbol, token1_symbol = tokens[0], tokens[1]
+
+                # Parse name to extract symbols and fee tier
+                fee_tier = None
+                fee_str = None
+                if '%' in name:
+                    parts = name.rsplit(' ', 1)
+                    if len(parts) == 2:
+                        pair_part, fee_str = parts
+                        try:
+                            fee_tier = float(fee_str.rstrip('%')) / 100
+                        except ValueError:
+                            fee_tier = None
+                        tokens = [s.strip() for s in pair_part.split('/') if s.strip()]
+                        if len(tokens) == 2:
+                            token0_symbol, token1_symbol = tokens
+                        else:
+                            continue
+                    else:
+                        continue
                 else:
-                    token0_symbol = token1_symbol = "UNKNOWN"
+                    tokens = [s.strip() for s in name.split('/') if s.strip()]
+                    if len(tokens) == 2:
+                        token0_symbol, token1_symbol = tokens
+                    else:
+                        continue
 
                 token0_address = relationships.get('base_token', {}).get('data', {}).get('id', '')
                 token1_address = relationships.get('quote_token', {}).get('data', {}).get('id', '')
@@ -148,7 +168,8 @@ class GeckoTerminalClient(BaseDEXClient):
                     token1_symbol=token1_symbol,
                     token1_address=token1_address,
                     tvl=tvl,
-                    volume=volume
+                    volume=volume,
+                    fee_tier=fee_tier  # Assuming LiquidityPair has fee_tier attribute; add if needed
                 )
                 pairs.append(pair)
             except Exception as e:

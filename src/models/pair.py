@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Optional
 
 @dataclass
 class LiquidityPair:
@@ -9,3 +10,4 @@ class LiquidityPair:
     token1_address: str  
     tvl: float
     volume: float
+    fee_tier: Optional[float] = None
